@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolvePlayerAction, validatePlayerAction } from "./game/actions";
-import { chooseEnemyTarget, consumeStun, createBattle, living, receiveAttack, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
-import { buildInitiative, findNextInitiative } from "./game/initiative";
+import { chooseEnemyTarget, consumeStun, createBattle, living, receiveAttack, type BattleState } from "./game/combat";
 import { createBattleGame } from "./game/PhaserBattle";
+import { advanceBattle } from "./game/turns";
 import { GAME_VERSION } from "./version";
 
 export default function App() {
@@ -33,34 +33,10 @@ export default function App() {
     }
   }, [targets, selectedTargetId]);
 
-  function advanceTurn(state: BattleState): BattleState {
-    const resolved = resolveBattle(state);
-    if (resolved.turn === "victory" || resolved.turn === "defeat") return resolved;
-    const next = findNextInitiative(state.initiative, state.initiativeIndex, state.allies, state.enemies);
-    if (!next) return { ...state, turn: "defeat" };
-    const updated = { ...state, activeSide: next.actor.side, activeIndex: next.actor.index, initiativeIndex: next.index };
-    if (next.actor.side === "ally") updated.activeAlly = next.actor.index;
-    if (next.newRound) {
-      updated.round += 1;
-      updated.initiative = buildInitiative(updated.allies, updated.enemies);
-      const first = updated.initiative[0];
-      if (!first) return resolveBattle(updated);
-      updated.activeSide = first.side;
-      updated.activeIndex = first.index;
-      updated.initiativeIndex = 0;
-      if (first.side === "ally") updated.activeAlly = first.index;
-      updated.log.unshift("ROUND " + updated.round + " begins. Initiative resets by Speed.");
-      updated.allies = updated.allies.map((unit) => { const r = tickStatusEffects(unit); updated.log.unshift(...r.messages); return r.target; });
-      updated.enemies = updated.enemies.map((unit) => { const r = tickStatusEffects(unit); updated.log.unshift(...r.messages); return r.target; });
-    }
-    updated.turn = updated.activeSide === "ally" ? "player" : "enemy";
-    return resolveBattle(updated);
-  }
-
   function playerAction(kind: "strike" | "skill" | "guard") {
     const result = resolvePlayerAction(battle, kind, selectedTarget?.id);
     if (!result.accepted) return;
-    setBattle(advanceTurn(result.state));
+    setBattle(advanceBattle(result.state));
   }
 
   useEffect(() => {
@@ -83,7 +59,7 @@ export default function App() {
             updated.log.unshift(enemy.name + " (SPD " + enemy.speed + ") targets " + updated.allies[targetIndex].name + " for " + hit.damage + " damage" + (hit.guarded ? " (Guarded)" : "") + ".");
           }
         }
-        return advanceTurn(updated);
+        return advanceBattle(updated);
       });
     }, 650);
     return () => window.clearTimeout(timer);
