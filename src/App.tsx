@@ -66,6 +66,16 @@ export default function App() {
           updated.guardNext = false;
           updated.log.unshift(enemy.name + " targets the vulnerable " + updated.allies[allyIndex].name + " for " + damage + " damage.");
         }
+        // If the active ally was knocked out during the enemy response, move
+        // the command focus to the next living ally so the player can continue.
+        if (updated.allies[current.activeAlly]?.hp <= 0) {
+          const nextLivingIndex = updated.allies.findIndex(
+            (unit, index) => index > current.activeAlly && unit.hp > 0
+          );
+          updated.activeAlly = nextLivingIndex >= 0
+            ? nextLivingIndex
+            : updated.allies.findIndex((unit) => unit.hp > 0);
+        }
         updated.round += 1;
         updated.turn = "player";
         return resolveBattle(updated);
