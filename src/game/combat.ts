@@ -15,6 +15,7 @@ export type BattleState = {
   turn: "player" | "enemy" | "victory" | "defeat";
   round: number;
   log: string[];
+  guardNext?: boolean;
 };
 
 export function createBattle(): BattleState {
