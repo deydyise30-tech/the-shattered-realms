@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyDamage, chooseEnemyActor, chooseEnemyTarget, chooseNextAllyIndex, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
+import { applyDamage, chooseEnemyActor, chooseEnemyTarget, chooseNextAllyIndex, consumeStun, createBattle, living, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
 import { createBattleGame } from "./game/PhaserBattle";
 import { GAME_VERSION } from "./version";
 
@@ -32,7 +32,11 @@ export default function App() {
   function playerAction(kind: "strike" | "skill" | "guard") {
     if (battle.turn !== "player" || busy || !active || active.hp <= 0 || targets.length === 0) return;
     const next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
-    if (kind === "guard") {
+    const stunResult = consumeStun(active);
+    if (stunResult.stunned) {
+      next.allies[battle.activeAlly] = stunResult.target;
+      next.log.unshift(active.name + " is Stunned and loses this action.");
+    } else if (kind === "guard") {
       next.guardNext = true;
       next.log.unshift(active.name + " braces, reducing the next hit.");
     } else if (selectedTarget) {
@@ -60,9 +64,14 @@ export default function App() {
         if (current.turn !== "enemy") return current;
         const updated = { ...current, allies: [...current.allies], log: [...current.log] };
         const enemy = chooseEnemyActor(current.enemies);
+        const enemyStun = enemy ? consumeStun(enemy) : null;
+        if (enemy && enemyStun?.stunned) {
+          updated.enemies = current.enemies.map((unit) => unit.id === enemy.id ? enemyStun.target : unit);
+          updated.log.unshift(enemy.name + " is Stunned and cannot act.");
+        }
         const target = chooseEnemyTarget(updated.allies);
         const allyIndex = target ? updated.allies.findIndex((unit) => unit.id === target.id) : -1;
-        if (enemy && allyIndex >= 0) {
+        if (enemy && !enemyStun?.stunned && allyIndex >= 0) {
           const damage = current.guardNext ? Math.max(1, Math.floor(enemy.attack / 2)) : enemy.attack;
           updated.allies[allyIndex] = applyDamage(updated.allies[allyIndex], damage);
           updated.guardNext = false;
@@ -75,6 +84,16 @@ export default function App() {
           const replacement = updated.allies[updated.activeAlly];
           if (replacement) updated.log.unshift(replacement.name + " takes over (SPD " + replacement.speed + ").");
         }
+        updated.allies = updated.allies.map((unit) => {
+          const result = tickStatusEffects(unit);
+          updated.log.unshift(...result.messages);
+          return result.target;
+        });
+        updated.enemies = updated.enemies.map((unit) => {
+          const result = tickStatusEffects(unit);
+          updated.log.unshift(...result.messages);
+          return result.target;
+        });
         updated.round += 1;
         updated.turn = "player";
         return resolveBattle(updated);
@@ -109,7 +128,7 @@ export default function App() {
           {battle.allies.map((unit, index) => (
             <div className={`unit-row ${battle.activeAlly === index && battle.turn === "player" ? "selected" : ""} ${unit.hp <= 0 ? "fainted" : ""}`} key={unit.id}>
               <div className="unit-dot" style={{ background: "#" + unit.color.toString(16).padStart(6, "0") }} />
-              <div className="unit-info"><b>{unit.name}</b><div className="combat-stats"><span>SPD <strong>{unit.speed}</strong></span><span>ATK <strong>{unit.attack}</strong></span><span>DEF <strong>{unit.defense}</strong></span></div><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
+              <div className="unit-info"><b>{unit.name}</b>{unit.statuses.length > 0 && <div className="status-tags">{unit.statuses.map((status) => <span key={status.kind}>{status.kind.toUpperCase()} {status.turnsRemaining}</span>)}</div>}<div className="combat-stats"><span>SPD <strong>{unit.speed}</strong></span><span>ATK <strong>{unit.attack}</strong></span><span>DEF <strong>{unit.defense}</strong></span></div><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
               <strong className="hp-value">{unit.hp}/{unit.maxHp}</strong>
             </div>
           ))}
