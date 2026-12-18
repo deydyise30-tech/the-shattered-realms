@@ -129,7 +129,7 @@ export const CREATURES: readonly CreatureDefinition[] = [
     artKey: "ash-wisp",
     isPlaceholder: true
   }
-] as const;
+];
 
 const creatureById = new Map(CREATURES.map((creature) => [creature.id, creature]));
 
