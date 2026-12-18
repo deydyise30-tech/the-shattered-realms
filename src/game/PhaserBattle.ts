@@ -48,12 +48,12 @@ export class BattleScene extends Phaser.Scene {
     this.add.text(24, 18, "RIFT FRONTIER  /  ENCOUNTER 01", {
       fontFamily: "monospace", fontSize: "13px", color: "#d7d5c6", letterSpacing: 2
     });
-    this.add.text(24, 390, "YOUR PARTY", {
+    this.labels.push(this.add.text(24, 390, "YOUR PARTY", {
       fontFamily: "monospace", fontSize: "11px", color: "#9db8aa", letterSpacing: 2
-    });
-    this.add.text(760, 390, "RIFTBORN", {
+    }));
+    this.labels.push(this.add.text(760, 390, "RIFTBORN", {
       fontFamily: "monospace", fontSize: "11px", color: "#c3a5c5", letterSpacing: 2
-    });
+    }));
   }
 
   private renderBattle() {
