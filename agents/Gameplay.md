@@ -12,4 +12,4 @@ Own the implementation of core game systems: combat rules, creature stats and ab
 
 ## Current handoff
 
-Version 0.8.0 adds validated player actions in `src/game/actions.ts`. Version 0.9.0 moves initiative advancement and round status ticks into `src/game/turns.ts`, with tests for wraparound and status knockouts. The documented combat rules remain intact. Future progression, acquisition, and world systems should follow approved Master Reference specifications before implementation.
+Version 0.8.0 adds validated player actions in `src/game/actions.ts`. Version 0.9.0 moves initiative advancement and round status ticks into `src/game/turns.ts`. Version 0.10.0 extracts enemy action resolution into `src/game/enemyActions.ts`. The documented combat rules remain intact. Future progression, acquisition, and world systems should follow approved Master Reference specifications before implementation.

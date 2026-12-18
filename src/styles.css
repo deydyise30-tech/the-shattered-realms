@@ -2,6 +2,16 @@
 
 :root{font-family:'Space Grotesk',sans-serif;color:#eee9dc;background:#101722;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
+.initiative-timeline{min-width:0;padding:1rem;border:1px solid #43525b;border-radius:12px;background:#17212d;color:#eee9dc}
+.initiative-timeline__title{display:flex;justify-content:space-between;gap:1rem;margin:0 0 .75rem;font:500 .75rem 'DM Mono',monospace;letter-spacing:.12em}
+.initiative-timeline__title span,.initiative-timeline__side{color:#aab8bb;font-size:.68rem}
+.initiative-timeline__list{display:flex;gap:.5rem;overflow-x:auto;margin:0;padding:.15rem .1rem .5rem;list-style:none;scrollbar-color:#708c89 #17212d}
+.initiative-timeline__actor{position:relative;display:grid;grid-template-columns:auto 1fr;align-content:center;gap:.2rem .55rem;flex:0 0 8.5rem;min-height:4.25rem;padding:.65rem;border:1px solid #394955;border-radius:8px;background:#202c39}
+.initiative-timeline__actor.is-active{border-color:#f3d58a;background:#35404a;box-shadow:inset 0 0 0 1px #f3d58a}
+.initiative-timeline__position{grid-row:span 2;color:#f3d58a;font:500 .8rem 'DM Mono',monospace;align-self:center}
+.initiative-timeline__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem;font-weight:600}
+.initiative-timeline__current{position:absolute;right:.35rem;top:-.45rem;padding:.12rem .3rem;border-radius:3px;background:#f3d58a;color:#17212d;font:500 .55rem 'DM Mono',monospace}
+@media(max-width:600px){.initiative-timeline{padding:.75rem}.initiative-timeline__actor{flex-basis:7.5rem}}
 body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#26394b 0%,#141e2b 52%,#0e1520 100%)}
 button{font:inherit}
 .app-shell{max-width:1440px;margin:0 auto;padding:28px 42px 20px}

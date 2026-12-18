@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolvePlayerAction, validatePlayerAction } from "./game/actions";
-import { chooseEnemyTarget, consumeStun, createBattle, living, receiveAttack, type BattleState } from "./game/combat";
+import { createBattle, living, type BattleState } from "./game/combat";
+import { InitiativeTimeline } from "./InitiativeTimeline";
+import { resolveEnemyAction } from "./game/enemyActions";
 import { createBattleGame } from "./game/PhaserBattle";
 import { advanceBattle } from "./game/turns";
 import { GAME_VERSION } from "./version";
@@ -44,22 +46,8 @@ export default function App() {
     const timer = window.setTimeout(() => {
       setBattle((current) => {
         if (current.turn !== "enemy" || current.activeSide !== "enemy") return current;
-        const updated = { ...current, allies: [...current.allies], enemies: [...current.enemies], log: [...current.log] };
-        const enemy = updated.enemies[current.activeIndex];
-        const stunned = enemy ? consumeStun(enemy) : null;
-        if (enemy && stunned?.stunned) {
-          updated.enemies[current.activeIndex] = stunned.target;
-          updated.log.unshift(enemy.name + " is Stunned and loses this action.");
-        } else if (enemy) {
-          const target = chooseEnemyTarget(updated.allies);
-          const targetIndex = target ? updated.allies.findIndex((unit) => unit.id === target.id) : -1;
-          if (targetIndex >= 0) {
-            const hit = receiveAttack(updated.allies[targetIndex], enemy.attack);
-            updated.allies[targetIndex] = hit.target;
-            updated.log.unshift(enemy.name + " (SPD " + enemy.speed + ") targets " + updated.allies[targetIndex].name + " for " + hit.damage + " damage" + (hit.guarded ? " (Guarded)" : "") + ".");
-          }
-        }
-        return advanceBattle(updated);
+        const updated = resolveEnemyAction(current);
+        return advanceBattle(updated ?? current);
       });
     }, 650);
     return () => window.clearTimeout(timer);
@@ -83,6 +71,7 @@ export default function App() {
         <div><span className="eyebrow">FIELD ENCOUNTER</span><h2>The Rift Frontier</h2><p>Three allies. Three riftborn. One turn at a time.</p></div>
         <div className="round-chip">ROUND <strong>{battle.round}</strong></div>
       </section>
+      <InitiativeTimeline battle={battle} />
       <section className="battle-frame"><div className="phaser-mount" ref={mountRef} /></section>
       <section className="battle-layout">
         <div className="party-panel">
