@@ -63,13 +63,16 @@ export function createBattle(): BattleState {
     return createCombatant(definition);
   };
 
+  const allies = [byId("emberling"), byId("mossback"), byId("voltkit")];
   return {
-    allies: [byId("emberling"), byId("mossback"), byId("voltkit")],
+    allies,
     enemies: [byId("shade-mite"), byId("thornling"), byId("ash-wisp")],
-    activeAlly: 0,
+    activeAlly: allies.reduce((best, unit, index, list) =>
+      unit.speed > list[best].speed ? index : best, 0
+    ),
     turn: "player",
     round: 1,
-    log: ["A rift encounter begins. Choose an action."]
+    log: ["A rift encounter begins. Fastest ally acts first."]
   };
 }
 
