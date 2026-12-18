@@ -187,6 +187,6 @@ export function tickStatusEffects(target: Combatant): { target: Combatant; messa
     }
   }
 
-  updated.statuses = remainingStatuses;
+  updated.statuses = updated.hp > 0 ? remainingStatuses : [];
   return { target: updated, messages };
 }
