@@ -95,7 +95,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark">SR</div>
         <div><div className="eyebrow">A CREATURE-COLLECTING RPG</div><h1>THE SHATTERED REALMS</h1></div>
-        <div className="version">PROTOTYPE <b>v0.1</b></div>
+        <div className="version">PROTOTYPE <b>v0.3</b></div>
       </header>
       <section className="battle-heading">
         <div><span className="eyebrow">FIELD ENCOUNTER</span><h2>The Rift Frontier</h2><p>Three allies. Three riftborn. One turn at a time.</p></div>
@@ -108,7 +108,7 @@ export default function App() {
           {battle.allies.map((unit, index) => (
             <div className={`unit-row ${battle.activeAlly === index && battle.turn === "player" ? "selected" : ""} ${unit.hp <= 0 ? "fainted" : ""}`} key={unit.id}>
               <div className="unit-dot" style={{ background: "#" + unit.color.toString(16).padStart(6, "0") }} />
-              <div className="unit-info"><b>{unit.name}</b><small>{unit.role} · SPD {unit.speed} · ATK {unit.attack} · DEF {unit.defense}</small><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
+              <div className="unit-info"><b>{unit.name}</b><div className="combat-stats"><span>SPD <strong>{unit.speed}</strong></span><span>ATK <strong>{unit.attack}</strong></span><span>DEF <strong>{unit.defense}</strong></span></div><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
               <strong className="hp-value">{unit.hp}/{unit.maxHp}</strong>
             </div>
           ))}
