@@ -24,6 +24,7 @@ export type Combatant = {
   speed: number;
   abilities: CreatureAbility[];
   statuses: StatusEffect[];
+  guarding: boolean;
   color: number;
 };
 
@@ -67,6 +68,7 @@ function createCombatant(definition: CreatureDefinition): Combatant {
     speed: stats.speed,
     abilities: definition.abilities,
     statuses: [],
+    guarding: false,
     color: DISPLAY_COLORS[definition.id] ?? 0x9caeae
   };
 }
@@ -108,6 +110,19 @@ export function resolveBattle(state: BattleState): BattleState {
 
 export function applyDamage(target: Combatant, amount: number): Combatant {
   return { ...target, hp: Math.max(0, target.hp - amount) };
+}
+
+/** Physical damage is reduced by half the target's Defense, rounded down. */
+export function calculateIncomingDamage(attack: number, defense: number, guarding = false): number {
+  const defended = Math.max(1, attack - Math.floor(defense / 2));
+  return guarding ? Math.max(1, Math.floor(defended / 2)) : defended;
+}
+
+/** Apply a hit and consume Guard only when the guarded combatant is struck. */
+export function receiveAttack(target: Combatant, attack: number): { target: Combatant; damage: number; guarded: boolean } {
+  const guarded = target.guarding;
+  const damage = calculateIncomingDamage(attack, target.defense, guarded);
+  return { target: { ...applyDamage(target, damage), guarding: false }, damage, guarded };
 }
 
 
