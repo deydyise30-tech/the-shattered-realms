@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyDamage, chooseEnemyActor, chooseEnemyTarget, chooseNextAllyIndex, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
 import { createBattleGame } from "./game/PhaserBattle";
+import { GAME_VERSION } from "./version";
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -95,7 +96,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark">SR</div>
         <div><div className="eyebrow">A CREATURE-COLLECTING RPG</div><h1>THE SHATTERED REALMS</h1></div>
-        <div className="version">PROTOTYPE <b>v0.3</b></div>
+        <div className="version">PROTOTYPE <b>v{GAME_VERSION}</b></div>
       </header>
       <section className="battle-heading">
         <div><span className="eyebrow">FIELD ENCOUNTER</span><h2>The Rift Frontier</h2><p>Three allies. Three riftborn. One turn at a time.</p></div>
@@ -136,7 +137,7 @@ export default function App() {
           <div className="log-list">{battle.log.slice(0, 7).map((line, index) => <p key={index}>{line}</p>)}</div>
         </div>
       </section>
-      <footer>VERSION 0.1 · COMBAT PROTOTYPE <span>WORLD & CREATURE NAMES ARE PLACEHOLDERS</span></footer>
+      <footer>VERSION {GAME_VERSION} · COMBAT PROTOTYPE <span>WORLD & CREATURE NAMES ARE PLACEHOLDERS</span></footer>
     </main>
   );
 }
