@@ -4,10 +4,6 @@ import type { BattleState, Combatant } from "./combat";
 const WIDTH = 900;
 const HEIGHT = 430;
 
-function hexColor(value: number) {
-  return "#" + value.toString(16).padStart(6, "0");
-}
-
 export class BattleScene extends Phaser.Scene {
   private state?: BattleState;
   private board?: Phaser.GameObjects.Graphics;
