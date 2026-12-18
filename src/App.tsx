@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { applyDamage, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
+import { createBattleGame } from "./game/PhaserBattle";
+
+export default function App() {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const [battle, setBattle] = useState<BattleState>(() => createBattle());
+  const [busy, setBusy] = useState(false);
+  const active = battle.allies[battle.activeAlly];
+  const targets = useMemo(() => living(battle.enemies), [battle.enemies]);
+
+  useEffect(() => {
+    if (!mountRef.current) return;
+    const game = createBattleGame(mountRef.current);
+    return () => game.destroy(true);
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("battle:update", { detail: battle }));
+  }, [battle]);
+
+  function playerAction(kind: "strike" | "skill" | "guard") {
+    if (battle.turn !== "player" || busy || !active || active.hp <= 0 || targets.length === 0) return;
+    let next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
+    if (kind === "guard") {
+      next.log.unshift(active.name + " braces, reducing the next hit.");
+    } else {
+      const targetIndex = next.enemies.findIndex((enemy) => enemy.hp > 0);
+      const damage = kind === "skill" ? active.attack + 8 : active.attack;
+      next.enemies[targetIndex] = applyDamage(next.enemies[targetIndex], damage);
+      next.log.unshift(active.name + (kind === "skill" ? " uses its special art" : " strikes") + " " + next.enemies[targetIndex].name + " for " + damage + " damage.");
+    }
+    next.activeAlly = next.allies.findIndex((unit, index) => index > battle.activeAlly && unit.hp > 0);
+    if (next.activeAlly < 0) next.activeAlly = next.allies.findIndex((unit) => unit.hp > 0);
+    const resolved = resolveBattle(next);
+    if (resolved.turn !== "player") {
+      setBattle(resolved);
+      return;
+    }
+    next.turn = "enemy";
+    setBattle(next);
+    setBusy(true);
+    window.setTimeout(() => {
+      setBattle((current) => {
+        if (current.turn !== "enemy") return current;
+        const updated = { ...current, allies: [...current.allies], log: [...current.log] };
+        const enemy = living(current.enemies)[0];
+        const allyIndex = updated.allies.findIndex((unit) => unit.hp > 0);
+        if (enemy && allyIndex >= 0) {
+          updated.allies[allyIndex] = applyDamage(updated.allies[allyIndex], enemy.attack);
+          updated.log.unshift(enemy.name + " hits " + updated.allies[allyIndex].name + " for " + enemy.attack + " damage.");
+        }
+        updated.round += 1;
+        updated.turn = "player";
+        return resolveBattle(updated);
+      });
+      setBusy(false);
+    }, 650);
+  }
+
+  function restart() {
+    setBusy(false);
+    setBattle(createBattle());
+  }
+
+  const outcome = battle.turn === "victory" || battle.turn === "defeat";
+
+  return (
+    <main className="app-shell">
+      <header className="topbar">
+        <div className="brand-mark">SR</div>
+        <div><div className="eyebrow">A CREATURE-COLLECTING RPG</div><h1>THE SHATTERED REALMS</h1></div>
+        <div className="version">PROTOTYPE <b>v0.1</b></div>
+      </header>
+      <section className="battle-heading">
+        <div><span className="eyebrow">FIELD ENCOUNTER</span><h2>The Rift Frontier</h2><p>Three allies. Three riftborn. One turn at a time.</p></div>
+        <div className="round-chip">ROUND <strong>{battle.round}</strong></div>
+      </section>
+      <section className="battle-frame"><div className="phaser-mount" ref={mountRef} /></section>
+      <section className="battle-layout">
+        <div className="party-panel">
+          <div className="panel-title">YOUR PARTY <span>{living(battle.allies).length}/3 ACTIVE</span></div>
+          {battle.allies.map((unit, index) => (
+            <div className={`unit-row ${battle.activeAlly === index && battle.turn === "player" ? "selected" : ""} ${unit.hp <= 0 ? "fainted" : ""}`} key={unit.id}>
+              <div className="unit-dot" style={{ background: "#" + unit.color.toString(16).padStart(6, "0") }} />
+              <div className="unit-info"><b>{unit.name}</b><small>{unit.role}</small><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
+              <strong className="hp-value">{unit.hp}/{unit.maxHp}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="action-panel">
+          <div className="panel-title">BATTLE COMMAND <span>{battle.turn === "player" ? "SELECT ACTION" : battle.turn.toUpperCase()}</span></div>
+          {outcome ? <div className="outcome"><h3>{battle.turn === "victory" ? "RIFT CLEARED" : "PARTY DEFEATED"}</h3><p>{battle.turn === "victory" ? "The frontier is quiet… for now." : "Your party needs to regroup."}</p><button className="primary-action" onClick={restart}>PLAY AGAIN</button></div> : <>
+            <div className="acting-unit"><span>ACTIVE CREATURE</span><b>{active?.name ?? "—"}</b><small>{battle.turn === "player" ? "Awaiting your command" : "The riftborn are moving…"}</small></div>
+            <div className="action-buttons">
+              <button onClick={() => playerAction("strike")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>⚔ STRIKE <small>Basic attack</small></button>
+              <button onClick={() => playerAction("skill")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>✦ SPECIAL <small>Heavy damage</small></button>
+              <button onClick={() => playerAction("guard")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>⬡ GUARD <small>Brace for impact</small></button>
+            </div>
+          </>}
+        </div>
+        <div className="log-panel">
+          <div className="panel-title">BATTLE LOG <span>LIVE</span></div>
+          <div className="log-list">{battle.log.slice(0, 7).map((line, index) => <p key={index}>{line}</p>)}</div>
+        </div>
+      </section>
+      <footer>VERSION 0.1 · COMBAT PROTOTYPE <span>WORLD & CREATURE NAMES ARE PLACEHOLDERS</span></footer>
+    </main>
+  );
+}
