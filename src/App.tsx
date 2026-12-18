@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyDamage, chooseEnemyActor, chooseEnemyTarget, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
+import { applyDamage, chooseEnemyActor, chooseEnemyTarget, chooseNextAllyIndex, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
 import { createBattleGame } from "./game/PhaserBattle";
 
 export default function App() {
@@ -43,8 +43,7 @@ export default function App() {
       next.log.unshift(active.name + (kind === "skill" ? " uses " + actionName : " strikes") + " " + selectedTarget.name + " for " + damage + " damage.");
     }
 
-    next.activeAlly = next.allies.findIndex((unit, index) => index > battle.activeAlly && unit.hp > 0);
-    if (next.activeAlly < 0) next.activeAlly = next.allies.findIndex((unit) => unit.hp > 0);
+    next.activeAlly = chooseNextAllyIndex(next.allies, battle.activeAlly);
     const resolved = resolveBattle(next);
     if (resolved.turn !== "player") {
       setBattle(resolved);
@@ -69,12 +68,7 @@ export default function App() {
         // If the active ally was knocked out during the enemy response, move
         // the command focus to the next living ally so the player can continue.
         if (updated.allies[current.activeAlly]?.hp <= 0) {
-          const nextLivingIndex = updated.allies.findIndex(
-            (unit, index) => index > current.activeAlly && unit.hp > 0
-          );
-          updated.activeAlly = nextLivingIndex >= 0
-            ? nextLivingIndex
-            : updated.allies.findIndex((unit) => unit.hp > 0);
+          updated.activeAlly = chooseNextAllyIndex(updated.allies, current.activeAlly);
         }
         updated.round += 1;
         updated.turn = "player";
