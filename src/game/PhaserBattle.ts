@@ -58,8 +58,8 @@ export class BattleScene extends Phaser.Scene {
     this.labels = [];
     this.board.clear();
     this.drawArena();
-    this.state.allies.forEach((unit, index) => this.drawUnit(unit, 205, 125 + index * 94, false, index === this.state!.activeAlly));
-    this.state.enemies.forEach((unit, index) => this.drawUnit(unit, 690, 125 + index * 94, true, false));
+    this.state.allies.forEach((unit, index) => this.drawUnit(unit, 205, 125 + index * 94, false, this.state!.activeSide === "ally" && index === this.state!.activeIndex));
+    this.state.enemies.forEach((unit, index) => this.drawUnit(unit, 690, 125 + index * 94, true, this.state!.activeSide === "enemy" && index === this.state!.activeIndex));
     const turnText = this.state.turn === "player" ? "YOUR TURN" : this.state.turn === "enemy" ? "ENEMY TURN" : this.state.turn.toUpperCase();
     this.labels.push(this.add.text(450, 55, turnText, {
       fontFamily: "monospace", fontSize: "14px", color: "#f1dfad", backgroundColor: "#172333",
