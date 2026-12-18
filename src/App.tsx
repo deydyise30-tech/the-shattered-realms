@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyDamage, applyStatus, chooseEnemyTarget, consumeStun, createBattle, living, receiveAttack, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
+import { resolvePlayerAction, validatePlayerAction } from "./game/actions";
+import { chooseEnemyTarget, consumeStun, createBattle, living, receiveAttack, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
 import { buildInitiative, findNextInitiative } from "./game/initiative";
 import { createBattleGame } from "./game/PhaserBattle";
 import { GAME_VERSION } from "./version";
@@ -7,12 +8,14 @@ import { GAME_VERSION } from "./version";
 export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [battle, setBattle] = useState<BattleState>(() => createBattle());
-  const [busy, setBusy] = useState(false);
   const [selectedTargetId, setSelectedTargetId] = useState("");
   const active = battle.activeSide === "ally" ? battle.allies[battle.activeIndex] : battle.enemies[battle.activeIndex];
   const targets = useMemo(() => living(battle.enemies), [battle.enemies]);
   const selectedTarget = targets.find((unit) => unit.id === selectedTargetId) ?? targets[0];
   const special = battle.activeSide === "ally" ? active?.abilities.find((ability) => ability.kind === "active" && ability.id !== "basic-strike") : undefined;
+  const canStrike = validatePlayerAction(battle, "strike", selectedTarget?.id).valid;
+  const canUseSkill = validatePlayerAction(battle, "skill", selectedTarget?.id).valid;
+  const canGuard = validatePlayerAction(battle, "guard").valid;
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -55,28 +58,9 @@ export default function App() {
   }
 
   function playerAction(kind: "strike" | "skill" | "guard") {
-    if (battle.turn !== "player" || battle.activeSide !== "ally" || busy || !active || active.hp <= 0 || targets.length === 0) return;
-    const next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
-    const actor = next.allies[battle.activeIndex];
-    const stunned = consumeStun(actor);
-    if (stunned.stunned) {
-      next.allies[battle.activeIndex] = stunned.target;
-      next.log.unshift(actor.name + " is Stunned and loses this action.");
-    } else if (kind === "guard") {
-      next.allies[battle.activeIndex] = { ...actor, guarding: true };
-      next.log.unshift(actor.name + " braces. Defense is reinforced against the next hit.");
-    } else if (selectedTarget) {
-      const targetIndex = next.enemies.findIndex((enemy) => enemy.id === selectedTarget.id);
-      const power = kind === "skill" ? (special?.power ?? 0) : 0;
-      const damage = actor.attack + power;
-      next.enemies[targetIndex] = applyDamage(next.enemies[targetIndex], damage);
-      next.log.unshift(actor.name + (kind === "skill" ? " uses " + (special?.name ?? "Special Art") : " strikes") + " " + selectedTarget.name + " for " + damage + " damage.");
-      if (kind === "skill" && special?.statusEffect && next.enemies[targetIndex].hp > 0) {
-        next.enemies[targetIndex] = applyStatus(next.enemies[targetIndex], special.statusEffect);
-        next.log.unshift(selectedTarget.name + " is afflicted with " + special.statusEffect.kind.toUpperCase() + ".");
-      }
-    }
-    setBattle(advanceTurn(next));
+    const result = resolvePlayerAction(battle, kind, selectedTarget?.id);
+    if (!result.accepted) return;
+    setBattle(advanceTurn(result.state));
   }
 
   useEffect(() => {
@@ -106,7 +90,6 @@ export default function App() {
   }, [battle]);
 
   function restart() {
-    setBusy(false);
     setSelectedTargetId("");
     setBattle(createBattle());
   }
@@ -143,13 +126,13 @@ export default function App() {
             <div className="target-picker">
               <span className="eyebrow">CHOOSE TARGET</span>
               <div className="target-list">
-                {targets.map((target) => <button key={target.id} className={selectedTarget?.id === target.id ? "target-selected" : ""} onClick={() => setSelectedTargetId(target.id)} disabled={battle.turn !== "player" || busy}>{target.name}<small>{target.hp}/{target.maxHp} HP</small></button>)}
+                {targets.map((target) => <button key={target.id} className={selectedTarget?.id === target.id ? "target-selected" : ""} onClick={() => setSelectedTargetId(target.id)} disabled={battle.turn !== "player"}>{target.name}<small>{target.hp}/{target.maxHp} HP</small></button>)}
               </div>
             </div>
             <div className="action-buttons">
-              <button onClick={() => playerAction("strike")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0 || !selectedTarget}>⚔ STRIKE <small>Basic attack</small></button>
-              <button onClick={() => playerAction("skill")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0 || !selectedTarget}>✦ {special?.name?.toUpperCase() ?? "SPECIAL"} <small>{special ? `Power +${special.power}` : "Heavy damage"}</small></button>
-              <button onClick={() => playerAction("guard")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>⬡ GUARD <small>Brace for impact</small></button>
+              <button onClick={() => playerAction("strike")} disabled={!canStrike}>⚔ STRIKE <small>Basic attack</small></button>
+              <button onClick={() => playerAction("skill")} disabled={!canUseSkill}>✦ {special?.name?.toUpperCase() ?? "SPECIAL"} <small>{special ? `Power +${special.power}` : "Heavy damage"}</small></button>
+              <button onClick={() => playerAction("guard")} disabled={!canGuard}>⬡ GUARD <small>Brace for impact</small></button>
             </div>
             {special && <p className="ability-description">{special.description}</p>}
           </>}
