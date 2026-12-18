@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyDamage, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
+import { applyDamage, chooseEnemyActor, chooseEnemyTarget, createBattle, living, resolveBattle, type BattleState } from "./game/combat";
 import { createBattleGame } from "./game/PhaserBattle";
 
 export default function App() {
@@ -57,13 +57,14 @@ export default function App() {
       setBattle((current) => {
         if (current.turn !== "enemy") return current;
         const updated = { ...current, allies: [...current.allies], log: [...current.log] };
-        const enemy = living(current.enemies)[0];
-        const allyIndex = updated.allies.findIndex((unit) => unit.hp > 0);
+        const enemy = chooseEnemyActor(current.enemies);
+        const target = chooseEnemyTarget(updated.allies);
+        const allyIndex = target ? updated.allies.findIndex((unit) => unit.id === target.id) : -1;
         if (enemy && allyIndex >= 0) {
           const damage = current.guardNext ? Math.max(1, Math.floor(enemy.attack / 2)) : enemy.attack;
           updated.allies[allyIndex] = applyDamage(updated.allies[allyIndex], damage);
           updated.guardNext = false;
-          updated.log.unshift(enemy.name + " hits " + updated.allies[allyIndex].name + " for " + damage + " damage.");
+          updated.log.unshift(enemy.name + " targets the vulnerable " + updated.allies[allyIndex].name + " for " + damage + " damage.");
         }
         updated.round += 1;
         updated.turn = "player";
