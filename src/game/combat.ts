@@ -1,5 +1,13 @@
 import { CREATURES, createCreatureStats, type CreatureAbility, type CreatureDefinition } from "./creatures";
 
+export type StatusKind = "burn" | "poison" | "stun";
+
+export type StatusEffect = {
+  kind: StatusKind;
+  turnsRemaining: number;
+  potency: number;
+};
+
 export type Combatant = {
   id: string;
   creatureId: string;
@@ -14,6 +22,7 @@ export type Combatant = {
   defense: number;
   speed: number;
   abilities: CreatureAbility[];
+  statuses: StatusEffect[];
   color: number;
 };
 
@@ -52,6 +61,7 @@ function createCombatant(definition: CreatureDefinition): Combatant {
     defense: stats.defense,
     speed: stats.speed,
     abilities: definition.abilities,
+    statuses: [],
     color: DISPLAY_COLORS[definition.id] ?? 0x9caeae
   };
 }
@@ -124,4 +134,44 @@ export function chooseEnemyTarget(allies: Combatant[]): Combatant | null {
  */
 export function chooseEnemyActor(enemies: Combatant[]): Combatant | null {
   return living(enemies).sort((a, b) => b.speed - a.speed || b.attack - a.attack)[0] ?? null;
+}
+
+
+/** Add or refresh a status. Reapplying keeps the longer duration and stronger potency. */
+export function applyStatus(target: Combatant, effect: StatusEffect): Combatant {
+  const existing = target.statuses.find((status) => status.kind === effect.kind);
+  const statuses = existing
+    ? target.statuses.map((status) => status.kind === effect.kind
+      ? { ...status, turnsRemaining: Math.max(status.turnsRemaining, effect.turnsRemaining), potency: Math.max(status.potency, effect.potency) }
+      : status)
+    : [...target.statuses, { ...effect }];
+  return { ...target, statuses };
+}
+
+/** Consume one Stun when its owner attempts an action. Returns whether the action is blocked. */
+export function consumeStun(target: Combatant): { target: Combatant; stunned: boolean } {
+  const stun = target.statuses.find((status) => status.kind === "stun");
+  if (!stun) return { target, stunned: false };
+  const statuses = target.statuses
+    .map((status) => status.kind === "stun" ? { ...status, turnsRemaining: status.turnsRemaining - 1 } : status)
+    .filter((status) => status.turnsRemaining > 0);
+  return { target: { ...target, statuses }, stunned: true };
+}
+
+/** Resolve Burn and Poison at the end of an exchange, then reduce all durations. */
+export function tickStatusEffects(target: Combatant): { target: Combatant; messages: string[] } {
+  if (target.hp <= 0 || target.statuses.length === 0) return { target, messages: [] };
+  let updated = { ...target };
+  const messages: string[] = [];
+  for (const status of target.statuses) {
+    if (status.kind === "burn" || status.kind === "poison") {
+      const damage = Math.max(1, status.potency);
+      updated = applyDamage(updated, damage);
+      messages.push(target.name + " takes " + damage + " " + status.kind + " damage.");
+    }
+  }
+  updated.statuses = updated.statuses
+    .map((status) => ({ ...status, turnsRemaining: status.turnsRemaining - 1 }))
+    .filter((status) => status.turnsRemaining > 0);
+  return { target: updated, messages };
 }
