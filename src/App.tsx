@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyDamage, applyStatus, chooseEnemyTarget, consumeStun, createBattle, living, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
+import { applyDamage, applyStatus, chooseEnemyTarget, consumeStun, createBattle, living, receiveAttack, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
 import { buildInitiative, findNextInitiative } from "./game/initiative";
 import { createBattleGame } from "./game/PhaserBattle";
 import { GAME_VERSION } from "./version";
@@ -63,8 +63,8 @@ export default function App() {
       next.allies[battle.activeIndex] = stunned.target;
       next.log.unshift(actor.name + " is Stunned and loses this action.");
     } else if (kind === "guard") {
-      next.guardNext = true;
-      next.log.unshift(actor.name + " braces, reducing the next hit.");
+      next.allies[battle.activeIndex] = { ...actor, guarding: true };
+      next.log.unshift(actor.name + " braces. Defense is reinforced against the next hit.");
     } else if (selectedTarget) {
       const targetIndex = next.enemies.findIndex((enemy) => enemy.id === selectedTarget.id);
       const power = kind === "skill" ? (special?.power ?? 0) : 0;
@@ -94,10 +94,9 @@ export default function App() {
           const target = chooseEnemyTarget(updated.allies);
           const targetIndex = target ? updated.allies.findIndex((unit) => unit.id === target.id) : -1;
           if (targetIndex >= 0) {
-            const damage = updated.guardNext ? Math.max(1, Math.floor(enemy.attack / 2)) : enemy.attack;
-            updated.allies[targetIndex] = applyDamage(updated.allies[targetIndex], damage);
-            updated.guardNext = false;
-            updated.log.unshift(enemy.name + " (SPD " + enemy.speed + ") targets " + updated.allies[targetIndex].name + " for " + damage + " damage.");
+            const hit = receiveAttack(updated.allies[targetIndex], enemy.attack);
+            updated.allies[targetIndex] = hit.target;
+            updated.log.unshift(enemy.name + " (SPD " + enemy.speed + ") targets " + updated.allies[targetIndex].name + " for " + hit.damage + " damage" + (hit.guarded ? " (Guarded)" : "") + ".");
           }
         }
         return advanceTurn(updated);
@@ -132,7 +131,7 @@ export default function App() {
           {battle.allies.map((unit, index) => (
             <div className={`unit-row ${battle.activeSide === "ally" && battle.activeIndex === index && battle.turn === "player" ? "selected" : ""} ${unit.hp <= 0 ? "fainted" : ""}`} key={unit.id}>
               <div className="unit-dot" style={{ background: "#" + unit.color.toString(16).padStart(6, "0") }} />
-              <div className="unit-info"><b>{unit.name}</b>{unit.statuses.length > 0 && <div className="status-tags">{unit.statuses.map((status) => <span key={status.kind}>{status.kind.toUpperCase()} {status.turnsRemaining}</span>)}</div>}<div className="combat-stats"><span>SPD <strong>{unit.speed}</strong></span><span>ATK <strong>{unit.attack}</strong></span><span>DEF <strong>{unit.defense}</strong></span></div><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
+              <div className="unit-info"><b>{unit.name}</b>{(unit.statuses.length > 0 || unit.guarding) && <div className="status-tags">{unit.guarding && <span>GUARD</span>}{unit.statuses.map((status) => <span key={status.kind}>{status.kind.toUpperCase()} {status.turnsRemaining}</span>)}</div>}<div className="combat-stats"><span>SPD <strong>{unit.speed}</strong></span><span>ATK <strong>{unit.attack}</strong></span><span>DEF <strong>{unit.defense}</strong></span></div><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
               <strong className="hp-value">{unit.hp}/{unit.maxHp}</strong>
             </div>
           ))}
