@@ -39,7 +39,6 @@ export type BattleState = {
   turn: "player" | "enemy" | "victory" | "defeat";
   round: number;
   log: string[];
-  guardNext?: boolean;
 };
 
 const DISPLAY_COLORS: Record<string, number> = {
