@@ -80,8 +80,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (battle.turn !== "enemy" || battle.activeSide !== "enemy" || busy) return;
-    setBusy(true);
+    if (battle.turn !== "enemy" || battle.activeSide !== "enemy") return;
     const timer = window.setTimeout(() => {
       setBattle((current) => {
         if (current.turn !== "enemy" || current.activeSide !== "enemy") return current;
@@ -103,10 +102,9 @@ export default function App() {
         }
         return advanceTurn(updated);
       });
-      setBusy(false);
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [battle, busy]);
+  }, [battle]);
 
   function restart() {
     setBusy(false);
