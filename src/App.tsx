@@ -6,8 +6,11 @@ export default function App() {
   const mountRef = useRef<HTMLDivElement>(null);
   const [battle, setBattle] = useState<BattleState>(() => createBattle());
   const [busy, setBusy] = useState(false);
+  const [selectedTargetId, setSelectedTargetId] = useState("");
   const active = battle.allies[battle.activeAlly];
   const targets = useMemo(() => living(battle.enemies), [battle.enemies]);
+  const selectedTarget = targets.find((unit) => unit.id === selectedTargetId) ?? targets[0];
+  const special = active?.abilities.find((ability) => ability.kind === "active" && ability.id !== "basic-strike");
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -19,18 +22,27 @@ export default function App() {
     window.dispatchEvent(new CustomEvent("battle:update", { detail: battle }));
   }, [battle]);
 
+  useEffect(() => {
+    if (!targets.some((target) => target.id === selectedTargetId)) {
+      setSelectedTargetId(targets[0]?.id ?? "");
+    }
+  }, [targets, selectedTargetId]);
+
   function playerAction(kind: "strike" | "skill" | "guard") {
     if (battle.turn !== "player" || busy || !active || active.hp <= 0 || targets.length === 0) return;
-    let next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
+    const next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
     if (kind === "guard") {
       next.guardNext = true;
       next.log.unshift(active.name + " braces, reducing the next hit.");
-    } else {
-      const targetIndex = next.enemies.findIndex((enemy) => enemy.hp > 0);
-      const damage = kind === "skill" ? active.attack + 8 : active.attack;
+    } else if (selectedTarget) {
+      const targetIndex = next.enemies.findIndex((enemy) => enemy.id === selectedTarget.id);
+      const abilityPower = kind === "skill" ? (special?.power ?? 0) : 0;
+      const damage = active.attack + abilityPower;
       next.enemies[targetIndex] = applyDamage(next.enemies[targetIndex], damage);
-      next.log.unshift(active.name + (kind === "skill" ? " uses its special art" : " strikes") + " " + next.enemies[targetIndex].name + " for " + damage + " damage.");
+      const actionName = kind === "skill" ? (special?.name ?? "Special Art") : "strikes";
+      next.log.unshift(active.name + (kind === "skill" ? " uses " + actionName : " strikes") + " " + selectedTarget.name + " for " + damage + " damage.");
     }
+
     next.activeAlly = next.allies.findIndex((unit, index) => index > battle.activeAlly && unit.hp > 0);
     if (next.activeAlly < 0) next.activeAlly = next.allies.findIndex((unit) => unit.hp > 0);
     const resolved = resolveBattle(next);
@@ -63,6 +75,7 @@ export default function App() {
 
   function restart() {
     setBusy(false);
+    setSelectedTargetId("");
     setBattle(createBattle());
   }
 
@@ -95,11 +108,18 @@ export default function App() {
           <div className="panel-title">BATTLE COMMAND <span>{battle.turn === "player" ? "SELECT ACTION" : battle.turn.toUpperCase()}</span></div>
           {outcome ? <div className="outcome"><h3>{battle.turn === "victory" ? "RIFT CLEARED" : "PARTY DEFEATED"}</h3><p>{battle.turn === "victory" ? "The frontier is quiet… for now." : "Your party needs to regroup."}</p><button className="primary-action" onClick={restart}>PLAY AGAIN</button></div> : <>
             <div className="acting-unit"><span>ACTIVE CREATURE</span><b>{active?.name ?? "—"}</b><small>{battle.turn === "player" ? "Awaiting your command" : "The riftborn are moving…"}</small></div>
+            <div className="target-picker">
+              <span className="eyebrow">CHOOSE TARGET</span>
+              <div className="target-list">
+                {targets.map((target) => <button key={target.id} className={selectedTarget?.id === target.id ? "target-selected" : ""} onClick={() => setSelectedTargetId(target.id)} disabled={battle.turn !== "player" || busy}>{target.name}<small>{target.hp}/{target.maxHp} HP</small></button>)}
+              </div>
+            </div>
             <div className="action-buttons">
-              <button onClick={() => playerAction("strike")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>⚔ STRIKE <small>Basic attack</small></button>
-              <button onClick={() => playerAction("skill")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>✦ SPECIAL <small>Heavy damage</small></button>
+              <button onClick={() => playerAction("strike")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0 || !selectedTarget}>⚔ STRIKE <small>Basic attack</small></button>
+              <button onClick={() => playerAction("skill")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0 || !selectedTarget}>✦ {special?.name?.toUpperCase() ?? "SPECIAL"} <small>{special ? `Power +${special.power}` : "Heavy damage"}</small></button>
               <button onClick={() => playerAction("guard")} disabled={battle.turn !== "player" || busy || !active || active.hp <= 0}>⬡ GUARD <small>Brace for impact</small></button>
             </div>
+            {special && <p className="ability-description">{special.description}</p>}
           </>}
         </div>
         <div className="log-panel">
