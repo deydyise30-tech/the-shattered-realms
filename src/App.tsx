@@ -55,7 +55,7 @@ export default function App() {
   }
 
   function playerAction(kind: "strike" | "skill" | "guard") {
-    if (battle.turn !== "player" || battle.activeSide !== "ally" || busy || battle.activeSide !== "ally" || !active || active.hp <= 0 || targets.length === 0) return;
+    if (battle.turn !== "player" || battle.activeSide !== "ally" || busy || !active || active.hp <= 0 || targets.length === 0) return;
     const next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
     const actor = next.allies[battle.activeIndex];
     const stunned = consumeStun(actor);
