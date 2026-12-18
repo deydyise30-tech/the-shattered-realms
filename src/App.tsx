@@ -44,6 +44,8 @@ export default function App() {
     }
 
     next.activeAlly = chooseNextAllyIndex(next.allies, battle.activeAlly);
+    const nextAlly = next.allies[next.activeAlly];
+    if (nextAlly) next.log.unshift("Next ally: " + nextAlly.name + " (SPD " + nextAlly.speed + ").");
     const resolved = resolveBattle(next);
     if (resolved.turn !== "player") {
       setBattle(resolved);
@@ -63,12 +65,14 @@ export default function App() {
           const damage = current.guardNext ? Math.max(1, Math.floor(enemy.attack / 2)) : enemy.attack;
           updated.allies[allyIndex] = applyDamage(updated.allies[allyIndex], damage);
           updated.guardNext = false;
-          updated.log.unshift(enemy.name + " targets the vulnerable " + updated.allies[allyIndex].name + " for " + damage + " damage.");
+          updated.log.unshift(enemy.name + " (SPD " + enemy.speed + ") targets " + updated.allies[allyIndex].name + " for " + damage + " damage.");
         }
         // If the active ally was knocked out during the enemy response, move
         // the command focus to the next living ally so the player can continue.
         if (updated.allies[current.activeAlly]?.hp <= 0) {
           updated.activeAlly = chooseNextAllyIndex(updated.allies, current.activeAlly);
+          const replacement = updated.allies[updated.activeAlly];
+          if (replacement) updated.log.unshift(replacement.name + " takes over (SPD " + replacement.speed + ").");
         }
         updated.round += 1;
         updated.turn = "player";
@@ -104,7 +108,7 @@ export default function App() {
           {battle.allies.map((unit, index) => (
             <div className={`unit-row ${battle.activeAlly === index && battle.turn === "player" ? "selected" : ""} ${unit.hp <= 0 ? "fainted" : ""}`} key={unit.id}>
               <div className="unit-dot" style={{ background: "#" + unit.color.toString(16).padStart(6, "0") }} />
-              <div className="unit-info"><b>{unit.name}</b><small>{unit.role}</small><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
+              <div className="unit-info"><b>{unit.name}</b><small>{unit.role} · SPD {unit.speed} · ATK {unit.attack} · DEF {unit.defense}</small><div className="health-track"><i style={{ width: (unit.hp / unit.maxHp * 100) + "%" }} /></div></div>
               <strong className="hp-value">{unit.hp}/{unit.maxHp}</strong>
             </div>
           ))}
