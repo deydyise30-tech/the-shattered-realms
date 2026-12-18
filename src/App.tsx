@@ -23,6 +23,7 @@ export default function App() {
     if (battle.turn !== "player" || busy || !active || active.hp <= 0 || targets.length === 0) return;
     let next = { ...battle, allies: [...battle.allies], enemies: [...battle.enemies], log: [...battle.log] };
     if (kind === "guard") {
+      next.guardNext = true;
       next.log.unshift(active.name + " braces, reducing the next hit.");
     } else {
       const targetIndex = next.enemies.findIndex((enemy) => enemy.hp > 0);
@@ -47,8 +48,10 @@ export default function App() {
         const enemy = living(current.enemies)[0];
         const allyIndex = updated.allies.findIndex((unit) => unit.hp > 0);
         if (enemy && allyIndex >= 0) {
-          updated.allies[allyIndex] = applyDamage(updated.allies[allyIndex], enemy.attack);
-          updated.log.unshift(enemy.name + " hits " + updated.allies[allyIndex].name + " for " + enemy.attack + " damage.");
+          const damage = current.guardNext ? Math.max(1, Math.floor(enemy.attack / 2)) : enemy.attack;
+          updated.allies[allyIndex] = applyDamage(updated.allies[allyIndex], damage);
+          updated.guardNext = false;
+          updated.log.unshift(enemy.name + " hits " + updated.allies[allyIndex].name + " for " + damage + " damage.");
         }
         updated.round += 1;
         updated.turn = "player";
