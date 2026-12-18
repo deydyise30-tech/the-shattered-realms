@@ -158,20 +158,35 @@ export function consumeStun(target: Combatant): { target: Combatant; stunned: bo
   return { target: { ...target, statuses }, stunned: true };
 }
 
-/** Resolve Burn and Poison at the end of an exchange, then reduce all durations. */
+/**
+ * Resolve Burn and Poison once at the end of each battle exchange.
+ * Stun duration is consumed only when its owner attempts an action.
+ * Damage-over-time effects stop immediately when the target is knocked out.
+ */
 export function tickStatusEffects(target: Combatant): { target: Combatant; messages: string[] } {
   if (target.hp <= 0 || target.statuses.length === 0) return { target, messages: [] };
+
   let updated = { ...target };
   const messages: string[] = [];
+  const remainingStatuses: StatusEffect[] = [];
+
   for (const status of target.statuses) {
-    if (status.kind === "burn" || status.kind === "poison") {
-      const damage = Math.max(1, status.potency);
+    if (status.kind === "stun") {
+      remainingStatuses.push(status);
+      continue;
+    }
+
+    if (updated.hp > 0) {
+      const damage = Math.min(updated.hp, Math.max(1, status.potency));
       updated = applyDamage(updated, damage);
       messages.push(target.name + " takes " + damage + " " + status.kind + " damage.");
     }
+
+    if (updated.hp > 0 && status.turnsRemaining > 1) {
+      remainingStatuses.push({ ...status, turnsRemaining: status.turnsRemaining - 1 });
+    }
   }
-  updated.statuses = updated.statuses
-    .map((status) => ({ ...status, turnsRemaining: status.turnsRemaining - 1 }))
-    .filter((status) => status.turnsRemaining > 0);
+
+  updated.statuses = remainingStatuses;
   return { target: updated, messages };
 }
