@@ -1,10 +1,18 @@
+import { CREATURES, createCreatureStats, type CreatureDefinition } from "./creatures";
+
 export type Combatant = {
   id: string;
+  creatureId: string;
   name: string;
   role: string;
+  element: string;
+  rarity: string;
+  level: number;
   hp: number;
   maxHp: number;
   attack: number;
+  defense: number;
+  speed: number;
   color: number;
 };
 
@@ -18,18 +26,44 @@ export type BattleState = {
   guardNext?: boolean;
 };
 
-export function createBattle(): BattleState {
+const DISPLAY_COLORS: Record<string, number> = {
+  emberling: 0xf28c45,
+  mossback: 0x78ad78,
+  voltkit: 0xe9cf63,
+  "shade-mite": 0x9a83c9,
+  thornling: 0x79a58a,
+  "ash-wisp": 0xc47d70
+};
+
+function createCombatant(definition: CreatureDefinition): Combatant {
+  const stats = createCreatureStats(definition);
   return {
-    allies: [
-      { id: "emberling", name: "Emberling", role: "Cinder Cub", hp: 42, maxHp: 42, attack: 10, color: 0xf28c45 },
-      { id: "mossback", name: "Mossback", role: "Moss Guardian", hp: 55, maxHp: 55, attack: 7, color: 0x78ad78 },
-      { id: "voltkit", name: "Voltkit", role: "Spark Prowler", hp: 36, maxHp: 36, attack: 12, color: 0xe9cf63 }
-    ],
-    enemies: [
-      { id: "shade-mite", name: "Shade Mite", role: "Riftling", hp: 32, maxHp: 32, attack: 7, color: 0x9a83c9 },
-      { id: "thornling", name: "Thornling", role: "Riftling", hp: 40, maxHp: 40, attack: 8, color: 0x79a58a },
-      { id: "ash-wisp", name: "Ash Wisp", role: "Riftling", hp: 28, maxHp: 28, attack: 9, color: 0xc47d70 }
-    ],
+    id: definition.id,
+    creatureId: definition.id,
+    name: definition.name,
+    role: definition.epithet,
+    element: definition.element,
+    rarity: definition.rarity,
+    level: 1,
+    hp: stats.hp,
+    maxHp: stats.hp,
+    attack: stats.attack,
+    defense: stats.defense,
+    speed: stats.speed,
+    color: DISPLAY_COLORS[definition.id] ?? 0x9caeae
+  };
+}
+
+export function createBattle(): BattleState {
+  const byId = (id: string) => {
+    const definition = CREATURES.find((creature) => creature.id === id);
+    if (!definition) throw new Error(`Missing creature definition: ${id}`);
+    return createCombatant(definition);
+  };
+
+  return {
+    allies: [byId("emberling"), byId("mossback"), byId("voltkit")],
+    enemies: [byId("shade-mite"), byId("thornling"), byId("ash-wisp")],
     activeAlly: 0,
     turn: "player",
     round: 1,
