@@ -16,12 +16,19 @@ export type CreatureStats = {
   speed: number;
 };
 
+export type AbilityStatusEffect = {
+  kind: "burn" | "poison" | "stun";
+  turnsRemaining: number;
+  potency: number;
+};
+
 export type CreatureAbility = {
   id: string;
   name: string;
   description: string;
   kind: "active" | "passive";
   power: number;
+  statusEffect?: AbilityStatusEffect;
 };
 
 export type CreatureDefinition = {
