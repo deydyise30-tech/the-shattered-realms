@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applyDamage,
+  calculateIncomingDamage,
   applyStatus,
   chooseEnemyActor,
   chooseEnemyTarget,
   chooseNextAllyIndex,
   consumeStun,
   createBattle,
+  receiveAttack,
   resolveBattle,
   tickStatusEffects
 } from "../src/game/combat";
@@ -99,4 +101,23 @@ test("living damage-over-time statuses decrement once per exchange", () => {
   assert.equal(result.target.hp, target.hp - 1);
   assert.equal(result.target.statuses[0]?.turnsRemaining, 1);
   assert.equal(tickStatusEffects(result.target).target.statuses.length, 0);
+});
+
+test("Defense reduces incoming physical damage with a minimum of one", () => {
+  assert.equal(calculateIncomingDamage(10, 4), 8);
+  assert.equal(calculateIncomingDamage(3, 20), 1);
+});
+
+test("Guard protects only its owner and is consumed by the next hit", () => {
+  const battle = createBattle();
+  const guarded = { ...battle.allies[0], guarding: true };
+  const hit = receiveAttack(guarded, 10);
+  assert.equal(hit.guarded, true);
+  assert.equal(hit.damage, 4); // (10 - floor(4 / 2)) / 2
+  assert.equal(hit.target.hp, guarded.hp - 4);
+  assert.equal(hit.target.guarding, false);
+
+  const unguarded = receiveAttack(battle.allies[0], 10);
+  assert.equal(unguarded.guarded, false);
+  assert.equal(unguarded.damage, 8);
 });
