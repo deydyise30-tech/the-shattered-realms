@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11100f">
+<title>The Shattered Realms — Project Status</title>
+<style>
+:root{color-scheme:dark;--bg:#11100f;--panel:#1a1917;--panel2:#211f1c;--line:#39342d;--text:#f1e9d9;--muted:#a69b89;--gold:#d9ad62;--green:#8ba879;--red:#c77b67;--blue:#8ba9bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#393021 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--gold);text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1180px;margin:auto;padding:32px 22px 56px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:12px}.sigil{width:42px;height:42px;border:1px solid #8b7047;display:grid;place-items:center;color:var(--gold);font-size:22px;transform:rotate(45deg);border-radius:9px}.sigil span{transform:rotate(-45deg)}
+h1{font:clamp(30px,5vw,48px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:26px 0 8px}.subtitle{color:var(--muted);max-width:720px;margin:0 0 26px}
+.hero{display:grid;grid-template-columns:1.5fr .8fr;gap:18px;margin:28px 0}.panel{background:linear-gradient(145deg,rgba(39,36,31,.96),rgba(24,23,21,.98));border:1px solid var(--line);border-radius:14px;padding:22px;min-width:0}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}.hero h2{font:25px Georgia,serif;margin:10px 0}.hero p{color:var(--muted);margin:0;max-width:620px}
+.progressbox{display:flex;align-items:center;gap:20px}.ring{width:112px;height:112px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) var(--progress,0%),#403a31 0);position:relative}.ring:before{content:"";position:absolute;inset:8px;background:#1d1b18;border-radius:50%}.ring strong{z-index:1;font:26px Georgia,serif}.progresscopy strong{display:block;font:20px Georgia,serif}.progresscopy span{color:var(--muted);font-size:13px}
+.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:30px 0 13px}.sectionhead h2{font:24px Georgia,serif;margin:0}.sectionhead p{margin:0;color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font:28px Georgia,serif;margin-top:4px}
+.workstreams{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.stream{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}.streamtop{display:flex;justify-content:space-between;gap:12px;align-items:start}.stream h3{font:20px Georgia,serif;margin:0 0 5px}.stream p{margin:0;color:var(--muted);font-size:13px}.badge{white-space:nowrap;border:1px solid #66563c;color:var(--gold);border-radius:999px;padding:3px 9px;font-size:11px}.badge.done{color:var(--green);border-color:#52694b}.bar{height:6px;background:#39342d;border-radius:20px;margin:16px 0 10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9a7541,var(--gold));border-radius:20px}.streamfoot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}.issue-list{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.issue-list a{display:block;font-size:13px;padding:4px 0}.activity{display:grid;gap:0}.activityrow{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.activityrow:last-child{border:0}.activityrow div{min-width:0}.activityrow a{display:block;overflow-wrap:anywhere}.activityrow small{color:var(--muted)}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{border:1px solid #6d593b;background:#30281d;color:var(--text);padding:9px 13px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}.btn:hover{background:#413521}.footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}.loading{color:var(--muted)}.error{color:#e0a18f}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.workstreams{grid-template-columns:1fr}.wrap{padding:22px 15px 40px}.progressbox{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app">
+  <div class="topline">
+    <div class="brand"><div class="sigil"><span>✦</span></div><span>Development Chronicle</span></div>
+    <div>Version 0.1 · Live repository tracker</div>
+  </div>
+  <h1>The Shattered Realms</h1>
+  <p class="subtitle">A living project dashboard for the browser-first, isometric pixel-art creature RPG. Progress below is read from the public GitHub repository.</p>
+
+  <section class="hero">
+    <div class="panel">
+      <div class="eyebrow">Current milestone</div>
+      <h2>Havenfall — First Playable Slice</h2>
+      <p>Build the foundations: a player hub, creature collection, Gacha Egg hatching, a three-creature team, and the first 3v3 dungeon encounter.</p>
+      <div class="actions" style="margin-top:18px">
+        <a class="btn" href="https://github.com/deydyise30-tech/the-shattered-realms" target="_blank" rel="noreferrer">Open repository ↗</a>
+        <a class="btn" href="https://github.com/deydyise30-tech/the-shattered-realms/issues" target="_blank" rel="noreferrer">View task board ↗</a>
+      </div>
+    </div>
+    <div class="panel progressbox">
+      <div class="ring" id="progressRing" style="--progress:0%"><strong id="progressValue">0%</strong></div>
+      <div class="progresscopy"><div class="eyebrow">Tracked workstreams</div><strong id="progressLabel">0 of 4 complete</strong><span id="progressNote">Waiting for the first tasks to close.</span></div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Repository statistics">
+    <div class="stat"><span>Open tasks</span><strong id="openIssues">—</strong></div>
+    <div class="stat"><span>Completed tasks</span><strong id="closedIssues">—</strong></div>
+    <div class="stat"><span>Open pull requests</span><strong id="openPRs">—</strong></div>
+    <div class="stat"><span>Commits</span><strong id="commitCount">—</strong></div>
+  </section>
+
+  <div class="sectionhead"><div><h2>Workstreams</h2><p>Close a workstream issue on GitHub when its acceptance criteria are met.</p></div><span class="eyebrow" id="syncState">Connecting…</span></div>
+  <section class="workstreams" id="workstreams">
+    <article class="stream"><h3>Gameplay</h3><p class="loading">Loading live issue status…</p></article>
+    <article class="stream"><h3>Dashboard &amp; UI</h3><p class="loading">Loading live issue status…</p></article>
+    <article class="stream"><h3>Assets &amp; Creatures</h3><p class="loading">Loading live issue status…</p></article>
+    <article class="stream"><h3>World &amp; Game Design</h3><p class="loading">Loading live issue status…</p></article>
+  </section>
+
+  <div class="sectionhead"><div><h2>Recent activity</h2><p>Latest repository commits.</p></div><button class="btn" id="refreshBtn" type="button">↻ Refresh</button></div>
+  <section class="panel activity" id="activity"><p class="loading">Loading repository activity…</p></section>
+  <div class="footer"><span id="updatedAt">Last synced: waiting…</span><span>Built for The Shattered Realms · <a href="https://github.com/deydyise30-tech/the-shattered-realms" target="_blank" rel="noreferrer">GitHub source ↗</a></span></div>
+</main>
+<script>
+(function(){
+ const owner="deydyise30-tech", repo="the-shattered-realms", base="https://api.github.com/repos/"+owner+"/"+repo;
+ const groups=[
+  {key:"Gameplay",title:"Gameplay",desc:"3v3 combat, creatures, skills, progression, gacha and dungeons.",match:"[Gameplay]"},
+  {key:"Dashboard",title:"Dashboard & UI",desc:"Havenfall dashboard, collection, team selection, hatchery and navigation.",match:"[Dashboard]"},
+  {key:"Assets",title:"Assets & Creatures",desc:"Pixel sprites, animations, eggs, environments, icons and battle effects.",match:"[Assets]"},
+  {key:"World Design",title:"World & Game Design",desc:"Havenfall, lore, maps, quests, encounters and dungeon design.",match:"[World Design]"}
+ ];
+ const el=id=>document.getElementById(id);
+ const safeDate=s=>{try{return new Date(s).toLocaleString()}catch(e){return "Recently"}};
+ async function get(path){const r=await fetch(base+path,{headers:{"Accept":"application/vnd.github+json"}});if(!r.ok)throw new Error("GitHub API returned "+r.status);return r.json()}
+ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+ function renderGroup(g,issues){
+  const matches=issues.filter(i=>i.title.startsWith(g.match));
+  const closed=matches.filter(i=>i.state==="closed").length, open=matches.length-closed;
+  const pct=matches.length?Math.round(closed/matches.length*100):0;
+  const status=!matches.length?"No tasks":open?"In progress":"Complete";
+  const links=matches.length?matches.map(i=>'<a href="'+i.html_url+'" target="_blank" rel="noreferrer">#'+i.number+' · '+escapeHtml(i.title.replace(g.match,"").trim())+' ↗</a>').join(""):'<span class="loading">No tracked tasks yet.</span>';
+  return '<article class="stream"><div class="streamtop"><div><h3>'+g.title+'</h3><p>'+g.desc+'</p></div><span class="badge '+(matches.length&&open===0?"done":"")+'">'+status+'</span></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="streamfoot"><span>'+closed+' / '+matches.length+' tasks complete</span><span>'+pct+'%</span></div><div class="issue-list">'+links+'</div></article>';
+ }
+ async function load(){
+  el("syncState").textContent="Syncing…";
+  try{
+   const [issues,prs,commits]=await Promise.all([get("/issues?state=all&per_page=100"),get("/pulls?state=open&per_page=100"),get("/commits?per_page=1")]);
+   const realIssues=issues.filter(i=>!i.pull_request);
+   const open=realIssues.filter(i=>i.state==="open").length, closed=realIssues.filter(i=>i.state==="closed").length;
+   el("openIssues").textContent=open;el("closedIssues").textContent=closed;el("openPRs").textContent=prs.length;
+   el("commitCount").textContent=commits.length? "1+" : "0";
+   const done=groups.filter(g=>realIssues.some(i=>i.title.startsWith(g.match))&&realIssues.filter(i=>i.title.startsWith(g.match)).every(i=>i.state==="closed")).length;
+   const pct=Math.round(done/groups.length*100);
+   el("progressValue").textContent=pct+"%";el("progressRing").style.setProperty("--progress",pct+"%");
+   el("progressLabel").textContent=done+" of "+groups.length+" complete";
+   el("progressNote").textContent=done===groups.length?"All tracked workstreams complete.":(groups.length-done)+" workstreams still underway.";
+   el("workstreams").innerHTML=groups.map(g=>renderGroup(g,realIssues)).join("");
+   const recent=await get("/commits?per_page=5");
+   el("activity").innerHTML=recent.length?recent.map(c=>'<div class="activityrow"><div><a href="'+c.html_url+'" target="_blank" rel="noreferrer">'+escapeHtml(c.commit.message.split("\n")[0])+'</a><small>'+escapeHtml(c.commit.author?.name||c.author?.login||"Contributor")+' · '+safeDate(c.commit.author?.date)+'</small></div><small>'+c.sha.slice(0,7)+'</small></div>').join(""):'<p class="loading">No commits yet.</p>';
+   el("syncState").textContent="Live · connected";
+   el("updatedAt").textContent="Last synced: "+new Date().toLocaleString();
+  }catch(err){
+   el("syncState").textContent="Connection issue";
+   el("workstreams").innerHTML='<p class="error">Could not load GitHub data. Check the repository visibility or try Refresh.</p>';
+   el("activity").innerHTML='<p class="error">'+escapeHtml(err.message)+'</p>';
+   el("updatedAt").textContent="Live data unavailable.";
+  }
+ }
+ el("refreshBtn").addEventListener("click",load);
+ load();
+})();
+</script>
+</body>
+</html>
