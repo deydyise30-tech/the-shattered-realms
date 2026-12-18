@@ -86,3 +86,25 @@ export function resolveBattle(state: BattleState): BattleState {
 export function applyDamage(target: Combatant, amount: number): Combatant {
   return { ...target, hp: Math.max(0, target.hp - amount) };
 }
+
+
+/**
+ * Enemy AI target selection: prioritize the ally closest to being knocked out.
+ * Ties are broken by lower remaining HP, then higher attack (greater threat).
+ */
+export function chooseEnemyTarget(allies: Combatant[]): Combatant | null {
+  return living(allies).sort((a, b) => {
+    const healthRatio = a.hp / a.maxHp - b.hp / b.maxHp;
+    if (healthRatio !== 0) return healthRatio;
+    if (a.hp !== b.hp) return a.hp - b.hp;
+    return b.attack - a.attack;
+  })[0] ?? null;
+}
+
+/**
+ * Select the strongest available enemy as the acting unit.
+ * Speed is only a tie-breaker here; full speed-based turn order is a later milestone.
+ */
+export function chooseEnemyActor(enemies: Combatant[]): Combatant | null {
+  return living(enemies).sort((a, b) => b.attack - a.attack || b.speed - a.speed)[0] ?? null;
+}
