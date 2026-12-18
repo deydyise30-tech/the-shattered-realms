@@ -1,4 +1,5 @@
 import { CREATURES, createCreatureStats, type CreatureAbility, type CreatureDefinition } from "./creatures";
+import { buildInitiative, type InitiativeActor, type InitiativeSide } from "./initiative";
 
 export type StatusKind = "burn" | "poison" | "stun";
 
@@ -30,6 +31,10 @@ export type BattleState = {
   allies: Combatant[];
   enemies: Combatant[];
   activeAlly: number;
+  activeSide: InitiativeSide;
+  activeIndex: number;
+  initiative: InitiativeActor[];
+  initiativeIndex: number;
   turn: "player" | "enemy" | "victory" | "defeat";
   round: number;
   log: string[];
@@ -74,15 +79,20 @@ export function createBattle(): BattleState {
   };
 
   const allies = [byId("emberling"), byId("mossback"), byId("voltkit")];
+  const enemies = [byId("shade-mite"), byId("thornling"), byId("ash-wisp")];
+  const initiative = buildInitiative(allies, enemies);
+  const first = initiative[0];
   return {
     allies,
-    enemies: [byId("shade-mite"), byId("thornling"), byId("ash-wisp")],
-    activeAlly: allies.reduce((best, unit, index, list) =>
-      unit.speed > list[best].speed ? index : best, 0
-    ),
-    turn: "player",
+    enemies,
+    activeAlly: first.side === "ally" ? first.index : allies.findIndex((unit) => unit.hp > 0),
+    activeSide: first.side,
+    activeIndex: first.index,
+    initiative,
+    initiativeIndex: 0,
+    turn: first.side === "ally" ? "player" : "enemy",
     round: 1,
-    log: ["A rift encounter begins. Fastest ally acts first."]
+    log: ["A rift encounter begins. All six combatants act by Speed."]
   };
 }
 
