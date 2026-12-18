@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { applyDamage, chooseEnemyActor, chooseEnemyTarget, chooseNextAllyIndex, consumeStun, createBattle, living, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
+import { applyDamage, applyStatus, chooseEnemyActor, chooseEnemyTarget, chooseNextAllyIndex, consumeStun, createBattle, living, resolveBattle, tickStatusEffects, type BattleState } from "./game/combat";
 import { createBattleGame } from "./game/PhaserBattle";
 import { GAME_VERSION } from "./version";
 
@@ -46,6 +46,10 @@ export default function App() {
       next.enemies[targetIndex] = applyDamage(next.enemies[targetIndex], damage);
       const actionName = kind === "skill" ? (special?.name ?? "Special Art") : "strikes";
       next.log.unshift(active.name + (kind === "skill" ? " uses " + actionName : " strikes") + " " + selectedTarget.name + " for " + damage + " damage.");
+      if (kind === "skill" && special?.statusEffect && next.enemies[targetIndex].hp > 0) {
+        next.enemies[targetIndex] = applyStatus(next.enemies[targetIndex], special.statusEffect);
+        next.log.unshift(selectedTarget.name + " is afflicted with " + special.statusEffect.kind.toUpperCase() + ".");
+      }
     }
 
     next.activeAlly = chooseNextAllyIndex(next.allies, battle.activeAlly);
