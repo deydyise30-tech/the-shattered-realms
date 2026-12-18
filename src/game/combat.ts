@@ -1,4 +1,4 @@
-import { CREATURES, createCreatureStats, type CreatureDefinition } from "./creatures";
+import { CREATURES, createCreatureStats, type CreatureAbility, type CreatureDefinition } from "./creatures";
 
 export type Combatant = {
   id: string;
@@ -13,6 +13,7 @@ export type Combatant = {
   attack: number;
   defense: number;
   speed: number;
+  abilities: CreatureAbility[];
   color: number;
 };
 
@@ -50,6 +51,7 @@ function createCombatant(definition: CreatureDefinition): Combatant {
     attack: stats.attack,
     defense: stats.defense,
     speed: stats.speed,
+    abilities: definition.abilities,
     color: DISPLAY_COLORS[definition.id] ?? 0x9caeae
   };
 }
