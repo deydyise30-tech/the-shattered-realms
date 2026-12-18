@@ -89,6 +89,21 @@ export function applyDamage(target: Combatant, amount: number): Combatant {
 
 
 /**
+ * Rotate through living allies by Speed (highest first). If the current
+ * actor has been knocked out, the fastest remaining ally takes over.
+ */
+export function chooseNextAllyIndex(allies: Combatant[], currentIndex: number): number {
+  const order = allies
+    .map((unit, index) => ({ unit, index }))
+    .filter(({ unit }) => unit.hp > 0)
+    .sort((a, b) => b.unit.speed - a.unit.speed || a.index - b.index);
+
+  if (order.length === 0) return -1;
+  const currentOrderIndex = order.findIndex(({ index }) => index === currentIndex);
+  return order[(currentOrderIndex + 1) % order.length].index;
+}
+
+/**
  * Enemy AI target selection: prioritize the ally closest to being knocked out.
  * Ties are broken by lower remaining HP, then higher attack (greater threat).
  */
@@ -102,9 +117,8 @@ export function chooseEnemyTarget(allies: Combatant[]): Combatant | null {
 }
 
 /**
- * Select the strongest available enemy as the acting unit.
- * Speed is only a tie-breaker here; full speed-based turn order is a later milestone.
+ * Select the fastest living enemy as the acting unit; Attack breaks Speed ties.
  */
 export function chooseEnemyActor(enemies: Combatant[]): Combatant | null {
-  return living(enemies).sort((a, b) => b.attack - a.attack || b.speed - a.speed)[0] ?? null;
+  return living(enemies).sort((a, b) => b.speed - a.speed || b.attack - a.attack)[0] ?? null;
 }
